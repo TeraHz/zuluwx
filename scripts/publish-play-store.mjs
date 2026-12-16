@@ -17,6 +17,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { loadPlayServiceAccountFromVaultOrFile } from './lib/vaultwarden.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -53,7 +54,6 @@ const VALID_TRACKS = new Set(['internal', 'alpha', 'beta', 'production']);
 
 const CONFIG_SA_PATH = path.join(os.homedir(), '.config', 'zuluwx', 'play-service-account.json');
 const REPO_SA_PATH = path.join(ROOT_DIR, 'play-service-account.json');
-const AGENT_VAULT_KEYCHAIN = path.join(os.homedir(), 'Library', 'Keychains', 'agent-vault.keychain-db');
 const SERVICE_ACCOUNT_PATH = process.env.PLAY_SERVICE_ACCOUNT_PATH
   ? path.resolve(process.cwd(), process.env.PLAY_SERVICE_ACCOUNT_PATH)
   : fs.existsSync(CONFIG_SA_PATH)
@@ -61,29 +61,7 @@ const SERVICE_ACCOUNT_PATH = process.env.PLAY_SERVICE_ACCOUNT_PATH
     : REPO_SA_PATH;
 
 function loadPlayServiceAccountCredentials() {
-  if (process.platform === 'darwin' && fs.existsSync(AGENT_VAULT_KEYCHAIN) && !process.env.PLAY_SERVICE_ACCOUNT_PATH) {
-    for (const serviceName of ['zuluwx_play_service_account_json', 'google_play_service_account_json']) {
-      try {
-        const rawHexOrStr = execFileSync(
-          'security',
-          ['find-generic-password', '-s', serviceName, '-w', AGENT_VAULT_KEYCHAIN],
-          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-        ).trim();
-        if (rawHexOrStr) {
-          const decoded = rawHexOrStr.startsWith('{')
-            ? rawHexOrStr
-            : Buffer.from(rawHexOrStr, 'base64').toString('utf8');
-          return { credentials: JSON.parse(decoded) };
-        }
-      } catch {
-        // Not stored under this service name; continue fallback
-      }
-    }
-  }
-  if (fs.existsSync(SERVICE_ACCOUNT_PATH)) {
-    return { keyFile: SERVICE_ACCOUNT_PATH };
-  }
-  return null;
+  return loadPlayServiceAccountFromVaultOrFile(SERVICE_ACCOUNT_PATH);
 }
 
 const { versionName, versionCode } = readVersionProps();
@@ -174,7 +152,7 @@ async function main() {
   const authSource = loadPlayServiceAccountCredentials();
   if (!authSource) {
     console.error(
-      `Missing Google Play Service Account credentials in agent-vault.keychain-db ('google_play_service_account_json') or ${SERVICE_ACCOUNT_PATH}`
+      `Missing Google Play Service Account credentials in Vaultwarden ("Google Play Service Account (guanaco-developer)") or ${SERVICE_ACCOUNT_PATH}`
     );
     process.exit(1);
   }

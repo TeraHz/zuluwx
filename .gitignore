@@ -30,6 +30,7 @@ output.json
 # Isolated Publisher Tooling Dependencies
 node_modules/
 tools/**/node_modules/
+tools/**/package-lock.json
 
 # OS Metadata
 .DS_Store

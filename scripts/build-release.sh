@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
 
 export DO_NOT_TRACK=1
+
+TMP_KEYSTORE=""
+cleanup() {
+  unset BW_PASS BW_SESSION ZULUWX_KEYSTORE_PASSWORD ZULUWX_KEY_PASSWORD
+  if [ -n "$TMP_KEYSTORE" ] && [ -f "$TMP_KEYSTORE" ]; then
+    rm -fP "$TMP_KEYSTORE" 2>/dev/null || rm -f "$TMP_KEYSTORE"
+  fi
+  if command -v bw >/dev/null 2>&1; then
+    bw lock </dev/null >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
 
 echo "=== ZuluWx Production Release Build & Audit ==="
 
@@ -18,11 +32,11 @@ if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
 fi
 echo "Release Version: v${VERSION_NAME} (versionCode ${VERSION_CODE})"
 
-# Automatically load signing credentials in-memory from macOS agent-vault.keychain-db when not provided via env
+# Materialize signing credentials ephemerally from Vaultwarden (authenticated via agent-vault.keychain-db)
 KEYCHAIN_PATH="$HOME/Library/Keychains/agent-vault.keychain-db"
-DEFAULT_KEYSTORE="$HOME/.config/zuluwx/zuluwx-release.keystore"
+VAULT_ITEM_NAME="ZuluWx Android Release Signing"
 
-if [ -z "${ZULUWX_KEYSTORE_PASSWORD:-}" ] && [ "$(uname -s)" = "Darwin" ] && [ -f "$KEYCHAIN_PATH" ]; then
+if [ -z "${ZULUWX_KEYSTORE_PASSWORD:-}" ] && [ "$(uname -s)" = "Darwin" ] && [ -f "$KEYCHAIN_PATH" ] && command -v bw >/dev/null 2>&1; then
   IS_UNLOCKED="$(swift -e '
     import Foundation
     import Security
@@ -43,11 +57,25 @@ if [ -z "${ZULUWX_KEYSTORE_PASSWORD:-}" ] && [ "$(uname -s)" = "Darwin" ] && [ -
     exit 1
   fi
 
-  export ZULUWX_KEYSTORE_FILE="${ZULUWX_KEYSTORE_FILE:-$DEFAULT_KEYSTORE}"
-  export ZULUWX_KEY_ALIAS="$(security find-generic-password -s zuluwx_key_alias -a zuluwx -w "$KEYCHAIN_PATH")"
-  export ZULUWX_KEYSTORE_PASSWORD="$(security find-generic-password -s zuluwx_keystore_password -a zuluwx -w "$KEYCHAIN_PATH")"
-  export ZULUWX_KEY_PASSWORD="$ZULUWX_KEYSTORE_PASSWORD"
-  echo "Loaded signing credentials in-memory from agent-vault.keychain-db"
+  umask 077
+  TMP_KEYSTORE="$(mktemp "${TMPDIR:-/tmp}/zuluwx-ks.XXXXXX")"
+
+  export BW_PASS="$(security find-generic-password -s bw_master_password -a dev@geodar.com -w "$KEYCHAIN_PATH")"
+  export BW_SESSION="$(bw unlock --passwordenv BW_PASS --raw </dev/null)"
+  unset BW_PASS
+
+  ITEM_JSON="$(bw get item "$VAULT_ITEM_NAME" --session "$BW_SESSION" </dev/null)"
+  bw lock </dev/null >/dev/null 2>&1 || true
+  unset BW_SESSION
+
+  export ZULUWX_KEY_ALIAS="$(ITEM_JSON="$ITEM_JSON" python3 -c 'import json,os; d=json.loads(os.environ["ITEM_JSON"]); print(next(f["value"] for f in d["fields"] if f["name"]=="ZULUWX_KEY_ALIAS"))')"
+  export ZULUWX_KEYSTORE_PASSWORD="$(ITEM_JSON="$ITEM_JSON" python3 -c 'import json,os; d=json.loads(os.environ["ITEM_JSON"]); print(next(f["value"] for f in d["fields"] if f["name"]=="ZULUWX_KEYSTORE_PASSWORD"))')"
+  export ZULUWX_KEY_PASSWORD="$(ITEM_JSON="$ITEM_JSON" python3 -c 'import json,os; d=json.loads(os.environ["ITEM_JSON"]); print(next(f["value"] for f in d["fields"] if f["name"]=="ZULUWX_KEY_PASSWORD"))')"
+  ITEM_JSON="$ITEM_JSON" python3 -c 'import base64,json,os,sys; d=json.loads(os.environ["ITEM_JSON"]); b64=next(f["value"] for f in d["fields"] if f["name"]=="ZULUWX_KEYSTORE_BASE64"); open(sys.argv[1],"wb").write(base64.b64decode(b64))' "$TMP_KEYSTORE"
+  unset ITEM_JSON
+
+  export ZULUWX_KEYSTORE_FILE="${ZULUWX_KEYSTORE_FILE:-$TMP_KEYSTORE}"
+  echo "Loaded ephemeral signing credentials in-memory from Vaultwarden"
 fi
 
 if [ "${SKIP_PREBUILD_TESTS:-0}" != "1" ]; then
@@ -65,6 +93,10 @@ echo "3. Building signed release App Bundle (.aab) and universal APK (.apk)..."
 ./gradlew --no-daemon --no-scan bundleRelease assembleRelease
 
 unset ZULUWX_KEYSTORE_PASSWORD ZULUWX_KEY_PASSWORD
+if [ -n "$TMP_KEYSTORE" ] && [ -f "$TMP_KEYSTORE" ]; then
+  rm -fP "$TMP_KEYSTORE" 2>/dev/null || rm -f "$TMP_KEYSTORE"
+  TMP_KEYSTORE=""
+fi
 
 RAW_AAB="app/build/outputs/bundle/release/app-release.aab"
 RAW_APK="app/build/outputs/apk/release/app-release.apk"
