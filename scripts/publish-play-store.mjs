@@ -53,11 +53,38 @@ const VALID_TRACKS = new Set(['internal', 'alpha', 'beta', 'production']);
 
 const CONFIG_SA_PATH = path.join(os.homedir(), '.config', 'zuluwx', 'play-service-account.json');
 const REPO_SA_PATH = path.join(ROOT_DIR, 'play-service-account.json');
+const AGENT_VAULT_KEYCHAIN = path.join(os.homedir(), 'Library', 'Keychains', 'agent-vault.keychain-db');
 const SERVICE_ACCOUNT_PATH = process.env.PLAY_SERVICE_ACCOUNT_PATH
   ? path.resolve(process.cwd(), process.env.PLAY_SERVICE_ACCOUNT_PATH)
   : fs.existsSync(CONFIG_SA_PATH)
     ? CONFIG_SA_PATH
     : REPO_SA_PATH;
+
+function loadPlayServiceAccountCredentials() {
+  if (process.platform === 'darwin' && fs.existsSync(AGENT_VAULT_KEYCHAIN) && !process.env.PLAY_SERVICE_ACCOUNT_PATH) {
+    for (const serviceName of ['zuluwx_play_service_account_json', 'google_play_service_account_json']) {
+      try {
+        const rawHexOrStr = execFileSync(
+          'security',
+          ['find-generic-password', '-s', serviceName, '-w', AGENT_VAULT_KEYCHAIN],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+        ).trim();
+        if (rawHexOrStr) {
+          const decoded = rawHexOrStr.startsWith('{')
+            ? rawHexOrStr
+            : Buffer.from(rawHexOrStr, 'base64').toString('utf8');
+          return { credentials: JSON.parse(decoded) };
+        }
+      } catch {
+        // Not stored under this service name; continue fallback
+      }
+    }
+  }
+  if (fs.existsSync(SERVICE_ACCOUNT_PATH)) {
+    return { keyFile: SERVICE_ACCOUNT_PATH };
+  }
+  return null;
+}
 
 const { versionName, versionCode } = readVersionProps();
 const DIST_AAB = path.join(ROOT_DIR, 'release-dist', `zuluwx-v${versionName}.aab`);
@@ -144,8 +171,11 @@ async function main() {
   console.log('=== ZuluWx Google Play Publisher ===');
   await verifyCleanGitAndGreenCi();
 
-  if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
-    console.error(`Missing Google Play Service Account JSON at ${SERVICE_ACCOUNT_PATH}`);
+  const authSource = loadPlayServiceAccountCredentials();
+  if (!authSource) {
+    console.error(
+      `Missing Google Play Service Account credentials in agent-vault.keychain-db ('google_play_service_account_json') or ${SERVICE_ACCOUNT_PATH}`
+    );
     process.exit(1);
   }
   if (!fs.existsSync(aabPath)) {
@@ -155,7 +185,7 @@ async function main() {
 
   const { androidpublisher, GoogleAuth } = loadGoogleApis();
   const auth = new GoogleAuth({
-    keyFile: SERVICE_ACCOUNT_PATH,
+    ...authSource,
     scopes: ['https://www.googleapis.com/auth/androidpublisher'],
   });
   const publisher = androidpublisher({ version: 'v3', auth });

@@ -19,11 +19,38 @@ const PACKAGE_NAME = 'com.geodar.zuluwx';
 
 const CONFIG_SA_PATH = path.join(os.homedir(), '.config', 'zuluwx', 'play-service-account.json');
 const REPO_SA_PATH = path.join(ROOT_DIR, 'play-service-account.json');
+const AGENT_VAULT_KEYCHAIN = path.join(os.homedir(), 'Library', 'Keychains', 'agent-vault.keychain-db');
 const SERVICE_ACCOUNT_PATH = process.env.PLAY_SERVICE_ACCOUNT_PATH
   ? path.resolve(process.cwd(), process.env.PLAY_SERVICE_ACCOUNT_PATH)
   : fs.existsSync(CONFIG_SA_PATH)
     ? CONFIG_SA_PATH
     : REPO_SA_PATH;
+
+function loadPlayServiceAccountCredentials() {
+  if (process.platform === 'darwin' && fs.existsSync(AGENT_VAULT_KEYCHAIN) && !process.env.PLAY_SERVICE_ACCOUNT_PATH) {
+    for (const serviceName of ['zuluwx_play_service_account_json', 'google_play_service_account_json']) {
+      try {
+        const rawHexOrStr = execFileSync(
+          'security',
+          ['find-generic-password', '-s', serviceName, '-w', AGENT_VAULT_KEYCHAIN],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+        ).trim();
+        if (rawHexOrStr) {
+          const decoded = rawHexOrStr.startsWith('{')
+            ? rawHexOrStr
+            : Buffer.from(rawHexOrStr, 'base64').toString('utf8');
+          return { credentials: JSON.parse(decoded) };
+        }
+      } catch {
+        // Fallback to next source
+      }
+    }
+  }
+  if (fs.existsSync(SERVICE_ACCOUNT_PATH)) {
+    return { keyFile: SERVICE_ACCOUNT_PATH };
+  }
+  return null;
+}
 
 const LISTING_COPY_PATH = path.join(ROOT_DIR, 'assets', 'store_listing', 'listing_copy.md');
 const FEATURE_GRAPHIC_PATH = path.join(ROOT_DIR, 'assets', 'store_listing', 'feature_graphic_1024x500.png');
@@ -107,14 +134,17 @@ async function main() {
     return;
   }
 
-  if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
-    console.error(`Service account key not found at ${SERVICE_ACCOUNT_PATH}`);
+  const authSource = loadPlayServiceAccountCredentials();
+  if (!authSource) {
+    console.error(
+      `Service account credentials not found in agent-vault.keychain-db ('google_play_service_account_json') or ${SERVICE_ACCOUNT_PATH}`
+    );
     process.exit(1);
   }
 
   const { androidpublisher, GoogleAuth } = loadGoogleApis();
   const auth = new GoogleAuth({
-    keyFile: SERVICE_ACCOUNT_PATH,
+    ...authSource,
     scopes: ['https://www.googleapis.com/auth/androidpublisher'],
   });
   const publisher = androidpublisher({ version: 'v3', auth });
