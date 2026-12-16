@@ -2,7 +2,6 @@ package com.geodar.zuluwx.update
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.google.android.gms.tasks.Tasks
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.install.model.AppUpdateType
@@ -87,7 +86,6 @@ class DualAppUpdateCoordinatorTest {
         every { mockInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) } returns true
 
         val mockManager = mockk<AppUpdateManager>(relaxed = true)
-        every { mockManager.appUpdateInfo } returns Tasks.forResult(mockInfo)
 
         val coordinator = DualAppUpdateCoordinator(
             context = context,
@@ -96,6 +94,7 @@ class DualAppUpdateCoordinatorTest {
             githubLatestReleaseUrl = server.url("/repos/TeraHz/zuluwx/releases/latest"),
             installerPackageProvider = { "com.android.vending" },
             playManagerProvider = { mockManager },
+            playUpdateInfoFetcher = { mockInfo },
         )
 
         val result = coordinator.checkForUpdates(manualCheck = false)

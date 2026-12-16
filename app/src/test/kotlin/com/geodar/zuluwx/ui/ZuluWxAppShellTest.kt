@@ -9,30 +9,19 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.geodar.zuluwx.core.data.NoaaAwcClient
-import com.geodar.zuluwx.core.data.UserPreferencesRepository
+import com.geodar.zuluwx.core.data.ZuluWxDataGraph
 import com.geodar.zuluwx.core.data.ZuluWxRepository
-import com.geodar.zuluwx.core.data.db.ZuluWxDatabase
 import com.geodar.zuluwx.core.data.model.TextScalePreset
 import com.geodar.zuluwx.core.data.model.ThemeMode
 import com.geodar.zuluwx.ui.theme.ZuluWxTheme
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import okhttp3.OkHttpClient
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h915dp")
@@ -41,35 +30,12 @@ class ZuluWxAppShellTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private lateinit var db: ZuluWxDatabase
-    private lateinit var dsScope: CoroutineScope
-    private lateinit var tempDir: File
     private lateinit var repository: ZuluWxRepository
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, ZuluWxDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
-        tempDir = File(context.cacheDir, "app-ds-${System.nanoTime()}").apply { mkdirs() }
-        dsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val dataStore = PreferenceDataStoreFactory.create(scope = dsScope) {
-            File(tempDir, "app.preferences_pb")
-        }
-        val prefs = UserPreferencesRepository(dataStore)
-        repository = ZuluWxRepository(
-            dao = db.dao(),
-            noaaClient = NoaaAwcClient(OkHttpClient()),
-            preferences = prefs,
-        )
-    }
-
-    @After
-    fun tearDown() {
-        dsScope.cancel()
-        db.close()
-        tempDir.deleteRecursively()
+        repository = ZuluWxDataGraph.createIsolatedRepository(context)
     }
 
     @Test

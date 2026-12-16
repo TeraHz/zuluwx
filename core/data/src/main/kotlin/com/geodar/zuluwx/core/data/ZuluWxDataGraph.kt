@@ -2,11 +2,16 @@ package com.geodar.zuluwx.core.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.geodar.zuluwx.core.data.db.ZuluWxDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 private val Context.zuluWxDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -55,5 +60,19 @@ object ZuluWxDataGraph {
                 ).also { repositoryInstance = it }
             }
         }
+    }
+
+    fun createIsolatedRepository(context: Context): ZuluWxRepository {
+        val db = Room.inMemoryDatabaseBuilder(context, ZuluWxDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val tempFile = File(context.cacheDir, "zuluwx-isolated-${System.nanoTime()}.preferences_pb")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val ds = PreferenceDataStoreFactory.create(scope = scope) { tempFile }
+        return ZuluWxRepository(
+            dao = db.dao(),
+            noaaClient = NoaaAwcClient(okHttpClient()),
+            preferences = UserPreferencesRepository(ds),
+        )
     }
 }
