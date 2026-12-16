@@ -1,0 +1,4 @@
+<resources>
+    <string name="zuluwx_widget_label">ZuluWx Station</string>
+    <string name="zuluwx_widget_desc">Home station flight category, wind, runway crosswind, and raw METAR.</string>
+</resources>

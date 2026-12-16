@@ -2,19 +2,24 @@ package com.geodar.zuluwx.feature.reader
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.geodar.zuluwx.core.data.AirportCatalog
 import com.geodar.zuluwx.core.data.model.StationBriefing
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h915dp")
 class ReaderScreenTest {
 
     @get:Rule
@@ -51,14 +56,14 @@ class ReaderScreenTest {
 
         // Tap SLP206 token in the raw METAR strip -> reveals inline plain-English decode card
         composeRule.onNodeWithText("SLP206").performClick()
-        composeRule.onNodeWithText("1020.6 hPa", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("1020.6 hPa", substring = true).onFirst().assertIsDisplayed()
 
         // Tap Wind summary tile -> opens on-demand Runway Wind Compass
         composeRule.onNodeWithText("RWY", substring = true).performClick()
-        composeRule.onNodeWithContentDescription("Runway wind compass").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Runway wind compass").performScrollTo().assertIsDisplayed()
 
         // Switch segmented tab to TAF -> shows forecast periods without cluttering METAR view
         composeRule.onNodeWithText("TAF").performClick()
-        composeRule.onNodeWithText("FM170200", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("FM170200", substring = true).onFirst().assertIsDisplayed()
     }
 }
