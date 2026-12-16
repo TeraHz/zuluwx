@@ -77,7 +77,7 @@ class ZuluWxDataRepositoryTest {
     }
 
     @Test
-    fun defaultHomeIsKjfk_andOfflineCatalogFindsAirportsWithRunways() = runBlocking {
+    fun defaultHomeIsKjfk_andOfflineCatalogFindsAirportsWithRunways(): Unit = runBlocking {
         val initial = repository.settings.first()
         assertThat(initial.homeStationIcao).isEqualTo(UserSettings.DEFAULT_HOME_ICAO)
         assertThat(initial.homeStationIcao).isEqualTo("KJFK")
@@ -98,7 +98,7 @@ class ZuluWxDataRepositoryTest {
     }
 
     @Test
-    fun offlineFallbackWorksAtZeroMs_andNoaaRefreshCachesWithUserAgentAndRateLimit() = runBlocking {
+    fun offlineFallbackWorksAtZeroMs_andNoaaRefreshCachesWithUserAgentAndRateLimit(): Unit = runBlocking {
         // Before any network fetch, KJFK immediately resolves from offline golden corpus
         val offlineBriefing = repository.observeStationBriefing("KJFK").first()
         assertThat(offlineBriefing.isOfflineFallback).isTrue()
@@ -137,7 +137,7 @@ class ZuluWxDataRepositoryTest {
     }
 
     @Test
-    fun scanNotableWeatherClassifiesLiveAndOfflinePhenomena() = runBlocking {
+    fun scanNotableWeatherClassifiesLiveAndOfflinePhenomena(): Unit = runBlocking {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
@@ -162,7 +162,7 @@ class ZuluWxDataRepositoryTest {
     }
 
     @Test
-    fun preferencesAndMasteryRoundTripThroughPortableBackupJson() = runBlocking {
+    fun preferencesAndMasteryRoundTripThroughPortableBackupJson(): Unit = runBlocking {
         prefs.setHomeStation("KDXR")
         prefs.toggleFavorite("KSFO")
         prefs.setThemeMode(ThemeMode.OLED)
