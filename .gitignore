@@ -1,0 +1,36 @@
+# Secret Signing & Publishing Credentials (NEVER COMMIT)
+*.keystore
+*.jks
+keystore.properties
+play-service-account.json
+*service-account*.json
+.env
+.env.*
+
+# Build Artifacts & Binaries
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+build/
+**/build/
+release-dist/
+captures/
+
+# Gradle & IDE Local State
+.gradle/
+.kotlin/
+local.properties
+.idea/
+*.iml
+.navigation/
+output.json
+
+# Isolated Publisher Tooling Dependencies
+node_modules/
+tools/**/node_modules/
+
+# OS Metadata
+.DS_Store
+Thumbs.db

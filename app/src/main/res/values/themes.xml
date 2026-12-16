@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.ZuluWx" parent="android:Theme.Material.NoActionBar" />
+
+    <style name="Theme.ZuluWx.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0F172A</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.ZuluWx</item>
+    </style>
+</resources>

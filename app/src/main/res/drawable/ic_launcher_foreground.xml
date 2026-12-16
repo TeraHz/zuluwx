@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle compass ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.2"
+        android:pathData="M54,28 A26,26 0 1,1 53.99,28 Z" />
+    <!-- Cardinal ticks -->
+    <path
+        android:strokeColor="#94A3B8"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,24 L54,29 M84,54 L79,54 M54,84 L54,79 M24,54 L29,54" />
+    <!-- Crisp 'Z' Zulu wind glyph -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,43 L65,43 L43,65 L65,65" />
+    <!-- VFR green indicator dot at North-East -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M72.4,35.6 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+</vector>
