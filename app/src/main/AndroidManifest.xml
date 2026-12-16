@@ -57,9 +57,11 @@
         <!-- Hard-strip any dormant Firebase / DataTransport components if ever pulled transitively -->
         <service
             android:name="com.google.firebase.messaging.FirebaseMessagingService"
+            tools:ignore="MissingClass"
             tools:node="remove" />
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
             tools:node="remove" />
     </application>
 

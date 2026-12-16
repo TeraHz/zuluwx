@@ -1,0 +1,11 @@
+{
+  "name": "zuluwx-play-publisher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Google Play Developer API v3 publisher tooling for ZuluWx",
+  "dependencies": {
+    "@googleapis/androidpublisher": "^6.0.0",
+    "google-auth-library": "^9.15.0"
+  }
+}

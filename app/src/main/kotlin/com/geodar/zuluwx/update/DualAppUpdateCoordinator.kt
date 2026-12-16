@@ -3,8 +3,8 @@ package com.geodar.zuluwx.update
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.geodar.zuluwx.BuildConfig
@@ -236,7 +236,7 @@ class DualAppUpdateCoordinator(
 
         private fun openExternalUrl(context: Context, url: String) {
             runCatching {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
                     if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(intent)

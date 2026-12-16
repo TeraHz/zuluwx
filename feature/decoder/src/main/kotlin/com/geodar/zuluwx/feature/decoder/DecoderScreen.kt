@@ -222,7 +222,6 @@ fun DecoderScreen(
                             Text(
                                 text = "• $step",
                                 style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
                             )
                         }
                     }

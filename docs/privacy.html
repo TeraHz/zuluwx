@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — ZuluWx</title>
+  <link rel="canonical" href="https://terahz.github.io/zuluwx/privacy.html" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.65;
+      color: #0f172a;
+      background-color: #f8fafc;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 760px;
+      margin: 40px auto;
+      background: #ffffff;
+      padding: 40px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    h1 { font-size: 1.9rem; margin-bottom: 0.35rem; }
+    h2 {
+      font-size: 1.2rem;
+      margin-top: 1.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.35rem;
+    }
+    p, li { color: #334155; }
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0c4a6e;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .meta { font-size: 0.9rem; color: #64748b; margin-bottom: 1.4rem; }
+    a { color: #0369a1; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">Zero Telemetry • Zero Ads • Direct NOAA HTTPS</div>
+    <h1>Privacy Policy for ZuluWx</h1>
+    <div class="meta">Effective Date: December 16, 2026 | Application ID: <code>com.geodar.zuluwx</code></div>
+
+    <p><strong>ZuluWx</strong> is a free, open-source native Android aviation weather reader, decoder, and pilot study tool.</p>
+    <p><strong>ZuluWx does not collect, track, store on developer servers, share, or sell any personal data, location data, or usage analytics.</strong></p>
+
+    <h2>1. What We Never Collect</h2>
+    <ul>
+      <li><strong>No Analytics or Crash SDKs:</strong> ZuluWx includes zero analytics, telemetry, or crash-reporting frameworks.</li>
+      <li><strong>No Ads or Advertising IDs:</strong> ZuluWx shows no advertisements and strips <code>com.google.android.gms.permission.AD_ID</code> at build time.</li>
+      <li><strong>No Location Tracking:</strong> ZuluWx requests no GPS or network location permissions. You configure your pinned ICAO stations manually.</li>
+      <li><strong>No Accounts or Intermediate Servers:</strong> We operate no user accounts or proxy servers.</li>
+    </ul>
+
+    <h2>2. Network Traffic &amp; Local On-Device Storage</h2>
+    <ul>
+      <li><strong>Direct NOAA Aviation Weather Center HTTPS:</strong> Live weather observations and forecasts are fetched directly over encrypted HTTPS from <code>https://aviationweather.gov/api/data/</code>.</li>
+      <li><strong>App Updates:</strong> Play Store builds use Google Play In-App Updates solely to check for newer releases. Non-Play builds (or manual update checks) query <code>https://api.github.com/repos/TeraHz/zuluwx/releases/latest</code>.</li>
+      <li><strong>Local Storage Only:</strong> Pinned stations, cached weather reports, theme/text-size preferences, and flashcard study progress remain in private on-device storage with Android Cloud Auto-Backup disabled (<code>android:allowBackup="false"</code>).</li>
+      <li><strong>Portable JSON Backup:</strong> Exporting or importing a backup uses Android's system file picker with zero storage permissions.</li>
+    </ul>
+
+    <h2>3. Device Permissions</h2>
+    <ul>
+      <li><strong>Internet:</strong> Used solely to request public aviation weather data from <code>aviationweather.gov</code> and check for app updates.</li>
+      <li><strong>Vibration:</strong> Used only for subtle touch feedback.</li>
+    </ul>
+
+    <h2>4. Deleting Your Data</h2>
+    <p>Clearing app storage or uninstalling ZuluWx permanently removes all cached weather data, preferences, and study progress from your device.</p>
+
+    <h2>5. Contact</h2>
+    <p>Questions or feedback may be submitted on the <a href="https://github.com/TeraHz/zuluwx/issues" rel="noopener noreferrer">ZuluWx GitHub Issue Tracker</a>. <a href="index.html">← Back to ZuluWx Overview</a></p>
+  </div>
+</body>
+</html>

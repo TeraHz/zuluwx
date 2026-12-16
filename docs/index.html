@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZuluWx — Calm Aviation Weather Reader, X-Ray Decoder &amp; Pilot Study Tool</title>
+  <link rel="canonical" href="https://terahz.github.io/zuluwx/" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      color: #0f172a;
+      background: #f8fafc;
+      margin: 0;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 56px 24px;
+      text-align: center;
+    }
+    header h1 { font-size: 2.5rem; margin: 0 0 8px; }
+    header p { color: #94a3b8; max-width: 640px; margin: 0 auto 20px; font-size: 1.15rem; }
+    .metar-pill {
+      display: inline-block;
+      background: #162033;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    main { max-width: 960px; margin: 40px auto; padding: 0 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .card h3 { margin-top: 0; font-size: 1.1rem; }
+    .card p { color: #475569; margin-bottom: 0; font-size: 0.95rem; }
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .shots img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+    }
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      color: #64748b;
+      font-size: 0.9rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    a { color: #0369a1; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ZuluWx</h1>
+    <p>Calm, zero-telemetry native Android aviation weather reader, X-Ray METAR/TAF decoder, and offline pilot study tool.</p>
+    <div class="metar-pill">METAR KJFK 161851Z 18013KT 10SM FEW055 22/11 A3014 RMK AO2 SLP206</div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <div class="card">
+        <h3>Progressive Daily Reader</h3>
+        <p>Raw NOAA observations front and center with calm VFR/MVFR/IFR/LIFR trigger explanations, on-demand vector runway wind compass, and visual TAF timelines.</p>
+      </div>
+      <div class="card">
+        <h3>Complete X-Ray Decoder</h3>
+        <p>Tap any group across METAR, US RMK remarks, TAF, PIREP, Winds Aloft, NOTAM, and AIRMET/SIGMET reports for plain-English meanings and step-by-step arithmetic.</p>
+      </div>
+      <div class="card">
+        <h3>White, Dark &amp; Pure Black OLED</h3>
+        <p>Designed for bright daylight ramps and dark cockpits alike, with adjustable text scaling, split-pane tablet layouts, and 100% offline study drills.</p>
+      </div>
+    </div>
+
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <img src="assets/screenshots/01-weather-white.png" alt="ZuluWx Clean White METAR Reader" />
+      <img src="assets/screenshots/02-weather-dark-compass.png" alt="ZuluWx Dark Runway Wind Compass" />
+      <img src="assets/screenshots/03-decoder-oled.png" alt="ZuluWx Pure Black OLED X-Ray Decoder" />
+      <img src="assets/screenshots/04-trainer-drills.png" alt="ZuluWx Written Exam Drills" />
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      <a href="https://github.com/TeraHz/zuluwx">GitHub Repository</a> ·
+      <a href="privacy.html">Privacy Policy</a> ·
+      Licensed under GPL-3.0-or-later
+    </p>
+  </footer>
+</body>
+</html>

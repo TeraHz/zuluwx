@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,7 +66,10 @@ class ZuluWxAppShellTest {
             ZuluWxAppShell(repository = repository)
         }
 
-        // Default launch renders KJFK immediately from offline fallback
+        // Wait for async DataStore + Room Flow emission on cold JVM startup, then verify KJFK
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("KJFK · Home").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("KJFK · Home").assertIsDisplayed()
         composeRule.onNodeWithText("John F. Kennedy International", substring = true).assertIsDisplayed()
 

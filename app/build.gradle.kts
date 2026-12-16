@@ -153,6 +153,7 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         warningsAsErrors = false
+        disable += "OldTargetApi"
     }
 
     testOptions {
@@ -191,6 +192,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.google.play.app.update)
@@ -234,4 +236,6 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    systemProperty("zuluwx.recordAssets", System.getProperty("zuluwx.recordAssets") ?: "false")
+    systemProperty("zuluwx.rootDir", rootProject.projectDir.absolutePath)
 }

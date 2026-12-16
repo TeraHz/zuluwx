@@ -1,0 +1,261 @@
+name: Release Android Binaries
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      publish_github_release:
+        description: 'Attach signed APK + SHA256SUMS to the GitHub Release for the current version'
+        required: false
+        type: boolean
+        default: false
+
+# Default to zero permissions across all jobs; grant minimal per-job scopes explicitly
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CI: 'true'
+  DO_NOT_TRACK: '1'
+
+jobs:
+  verify-matrix:
+    name: Gate — Lint & Unit Tests (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        tz:
+          - UTC
+          - America/Los_Angeles
+          - Asia/Tokyo
+    env:
+      TZ: ${{ matrix.tz }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle with dependency caching
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: false
+
+      - name: Run test suite (${{ matrix.tz }})
+        run: ./gradlew --no-daemon --no-scan :core:parser:test testDebugUnitTest "-Duser.timezone=${{ matrix.tz }}"
+
+      - name: Run lintRelease (UTC)
+        if: matrix.tz == 'UTC'
+        run: ./gradlew --no-daemon --no-scan lintRelease
+
+  build-android:
+    name: Build & Audit Signed Release APK
+    needs: verify-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Android signing secrets are present
+        env:
+          HAS_KEYSTORE_B64: ${{ secrets.ZULUWX_KEYSTORE_BASE64 != '' }}
+          HAS_KEYSTORE_PW: ${{ secrets.ZULUWX_KEYSTORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.ZULUWX_KEY_ALIAS != '' }}
+          HAS_KEY_PW: ${{ secrets.ZULUWX_KEY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEYSTORE_B64" != "true" ] || [ "$HAS_KEYSTORE_PW" != "true" ] || [ "$HAS_KEY_ALIAS" != "true" ] || [ "$HAS_KEY_PW" != "true" ]; then
+            echo "::error::Missing Android release signing secrets (ZULUWX_KEYSTORE_BASE64, ZULUWX_KEYSTORE_PASSWORD, ZULUWX_KEY_ALIAS, ZULUWX_KEY_PASSWORD)."
+            exit 1
+          fi
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle with dependency caching
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: false
+
+      - name: Verify version.properties matches Git tag
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION_NAME="$(grep '^VERSION_NAME=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')"
+          VERSION_CODE="$(grep '^VERSION_CODE=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')"
+
+          if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Invalid VERSION_NAME in version.properties: $VERSION_NAME"
+            exit 1
+          fi
+          if ! printf '%s' "$VERSION_CODE" | grep -Eq '^[0-9]+$'; then
+            echo "::error::Invalid VERSION_CODE in version.properties: $VERSION_CODE"
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v${VERSION_NAME}" ]; then
+            echo "::error::Git tag '${REF_NAME}' does not match version.properties 'v${VERSION_NAME}'"
+            exit 1
+          fi
+
+          if [ "$REF_TYPE" = "tag" ]; then
+            RELEASE_TAG="$REF_NAME"
+          else
+            RELEASE_TAG="v${VERSION_NAME}"
+          fi
+          {
+            echo "version=${VERSION_NAME}"
+            echo "release_tag=${RELEASE_TAG}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Materialize and verify ephemeral signing keystore
+        env:
+          KEYSTORE_B64_RAW: ${{ secrets.ZULUWX_KEYSTORE_BASE64 }}
+          KEYSTORE_PW_RAW: ${{ secrets.ZULUWX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_RAW: ${{ secrets.ZULUWX_KEY_ALIAS }}
+        run: |
+          umask 077
+          KEYSTORE_TMP="${RUNNER_TEMP}/release-signing.keystore"
+          printf '%s' "$KEYSTORE_B64_RAW" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_TMP"
+          chmod 600 "$KEYSTORE_TMP"
+
+          STORE_PW="$(printf '%s' "$KEYSTORE_PW_RAW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          ALIAS_NAME="$(printf '%s' "$KEY_ALIAS_RAW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+
+          if ! keytool -list -keystore "$KEYSTORE_TMP" -storepass "$STORE_PW" -alias "$ALIAS_NAME" >/dev/null 2>&1; then
+            echo "::error::Keystore verification failed: ZULUWX_KEYSTORE_BASE64, ZULUWX_KEYSTORE_PASSWORD, or ZULUWX_KEY_ALIAS mismatch."
+            exit 1
+          fi
+          echo "ZULUWX_KEYSTORE_FILE=${KEYSTORE_TMP}" >> "$GITHUB_ENV"
+
+      - name: Build signed universal Release APK
+        env:
+          KEYSTORE_PW_RAW: ${{ secrets.ZULUWX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_RAW: ${{ secrets.ZULUWX_KEY_ALIAS }}
+          KEY_PW_RAW: ${{ secrets.ZULUWX_KEY_PASSWORD }}
+        run: |
+          export ZULUWX_KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PW_RAW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          export ZULUWX_KEY_ALIAS="$(printf '%s' "$KEY_ALIAS_RAW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          export ZULUWX_KEY_PASSWORD="$(printf '%s' "$KEY_PW_RAW" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          ./gradlew --no-daemon --no-scan --stacktrace assembleRelease
+
+      - name: Audit compiled APK v2/v3 signature and zero-telemetry manifest
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          APK_RAW="app/build/outputs/apk/release/app-release.apk"
+          ./scripts/audit-apk.sh "$APK_RAW"
+
+          APK_FILENAME="zuluwx-${RELEASE_TAG}-android.apk"
+          mkdir -p release-dist
+          cp "$APK_RAW" "release-dist/${APK_FILENAME}"
+          (
+            cd release-dist
+            sha256sum "${APK_FILENAME}" > SHA256SUMS.txt
+            cat SHA256SUMS.txt
+          )
+
+      - name: Shred ephemeral signing keystore
+        if: always()
+        run: |
+          KEYSTORE_TMP="${RUNNER_TEMP}/release-signing.keystore"
+          if [ -f "$KEYSTORE_TMP" ]; then
+            shred -u "$KEYSTORE_TMP" 2>/dev/null || rm -f "$KEYSTORE_TMP"
+          fi
+
+      - name: Upload verified APK & SHA-256 checksum artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-bundle
+          path: |
+            release-dist/*.apk
+            release-dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-github-release:
+    name: Attest SLSA Provenance & Publish GitHub Release
+    needs: build-android
+    if: ${{ github.ref_type == 'tag' || inputs.publish_github_release == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download verified release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release-bundle
+          path: release-dist
+
+      - name: Generate cryptographic SLSA build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'release-dist/*.apk'
+
+      - name: Create or update GitHub Release via GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build-android.outputs.release_tag }}
+        run: |
+          APK_FILENAME="zuluwx-${RELEASE_TAG}-android.apk"
+          CHECKSUM_LINE="$(cat release-dist/SHA256SUMS.txt)"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          {
+            printf '%s\n' "### Direct Android Download"
+            printf '%s\n' "- **APK:** \`${APK_FILENAME}\` (signed universal release build)"
+            printf '%s\n' "- **SHA-256:** \`${CHECKSUM_LINE}\`"
+            printf '\n%s\n' "Verify cryptographic SLSA build provenance with the [GitHub CLI](https://cli.github.com/):"
+            printf '%s\n' '```bash'
+            printf '%s\n' "gh attestation verify \"${APK_FILENAME}\" --repo \"${REPO}\""
+            printf '%s\n' '```'
+          } > "$NOTES_FILE"
+
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              "release-dist/${APK_FILENAME}" \
+              "release-dist/SHA256SUMS.txt" \
+              --clobber \
+              --repo "$REPO"
+          else
+            gh release create "$RELEASE_TAG" \
+              "release-dist/${APK_FILENAME}" \
+              "release-dist/SHA256SUMS.txt" \
+              --title "ZuluWx ${RELEASE_TAG}" \
+              --notes-file "$NOTES_FILE" \
+              --generate-notes \
+              --verify-tag \
+              --repo "$REPO"
+          fi

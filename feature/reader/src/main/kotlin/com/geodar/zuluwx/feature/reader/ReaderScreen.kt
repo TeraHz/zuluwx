@@ -553,7 +553,6 @@ private fun MetarInteractiveSection(
                         Text(
                             text = "• $step",
                             style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
                         )
                     }
                 }
@@ -580,7 +579,7 @@ private fun MetarInteractiveSection(
                 else -> "${String.format(Locale.US, "%03d", metar.wind!!.directionTrueDeg)}° ${metar.wind!!.speedKt}${metar.wind!!.gustKt?.let { "G$it" }.orEmpty()} kt"
             }
             val rwySub = bestRunway?.let {
-                "RWY ${it.runwayIdent} · ${it.crosswindKt.roundToInt()} kt XW"
+                "RWY ${it.runwayIdent} · ${it.crosswindKt.roundToInt()}kt"
             } ?: "Tap for compass"
 
             MetricTile(
@@ -963,27 +962,34 @@ private fun MetricTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CalmCard(modifier = modifier, onClick = onClick) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = primary,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = secondary,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+    Surface(
+        modifier = modifier.clickable(onClick = onClick).fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = primary,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = secondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
